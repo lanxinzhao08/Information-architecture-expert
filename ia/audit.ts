@@ -2,7 +2,13 @@ import { PageData } from "../types/page";
 import { IaNode } from "./ia";
 import { AuditFinding, IaScope, PageLabel } from "./types";
 
-const OVERVIEW_TYPES = new Set(["product-overview", "process-overview", "feature-overview"]);
+const OVERVIEW_TYPES = new Set([
+  "product-overview",
+  "process-overview",
+  "capability-overview",
+  "feature-overview",
+  "feature-process-overview",
+]);
 const REFERENCE_TYPES = new Set(["concepts", "config-reference", "api-reference", "use-case"]);
 const MIN_SENTENCES = 3;
 
@@ -70,7 +76,7 @@ export function auditIa(
     if (!OVERVIEW_TYPES.has(labels[i]?.type)) return;
     const base = { rule: "B" as const, page: p.title || p.url, url: p.url };
     if (!/\boverview$/i.test((p.title || "").trim())) {
-      findings.push({ ...base, severity: "warn", message: 'Title should follow "[Product / Feature / Process] overview".' });
+      findings.push({ ...base, severity: "warn", message: 'Title should follow "[Product / Capability / Feature / Process] overview".' });
     }
     if (countSentences(p.content) < MIN_SENTENCES) {
       findings.push({ ...base, severity: "warn", message: `Overview is thin (fewer than ${MIN_SENTENCES} sentences). Expand it or fold it into a broader page.` });
@@ -104,14 +110,58 @@ export function auditIa(
   const hasType = (type: string) => labels.some((l) => l.type === type);
   const hasMissing = (re: RegExp) => missingTitles.some((t) => re.test(t));
   if (scope === "product") {
-    if (!hasType("product-overview") && !hasMissing(/product overview|overview/)) {
+    if (!hasType("product-overview") && !hasMissing(/product overview/)) {
       findings.push({ rule: "A", severity: "warn", page: tree.title, message: "No product overview page." });
     }
-    if (!hasType("process-overview") && !hasMissing(/process overview/)) {
+    if (!hasType("process-overview") && !hasMissing(/business process overview/)) {
       findings.push({ rule: "A", severity: "warn", page: tree.title, message: "No business process overview page." });
     }
-  } else {
+    const capabilities = new Set(
+      labels.map((l) => l.capability && norm(l.capability)).filter(Boolean) as string[]
+    );
+    for (const capability of capabilities) {
+      const hasOverview = pages.some(
+        (p, i) =>
+          labels[i]?.type === "capability-overview" && norm(labels[i].capability ?? "") === capability
+      );
+      if (!hasOverview && !hasMissing(new RegExp(capability.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/ /g, ".*")))) {
+        findings.push({
+          rule: "A",
+          severity: "warn",
+          page: capability,
+          message: `Capability "${capability}" has no overview page.`,
+        });
+      }
+    }
+  } else if (scope === "capability") {
+    const featureNames = new Set(
+      labels.map((l) => l.feature && norm(l.feature)).filter(Boolean) as string[]
+    );
+    const hasCapabilityOverview =
+      hasType("capability-overview") ||
+      hasMissing(/capability overview/) ||
+      missingTitles.some((title) => {
+        if (!title.endsWith("overview") || title.includes("process overview")) return false;
+        return ![...featureNames].some((feature) => title === `${feature} overview` || title.startsWith(`${feature} `));
+      });
+    if (!hasCapabilityOverview) {
+      findings.push({ rule: "A", severity: "warn", page: tree.title, message: "No capability overview page." });
+    }
     for (const type of ["product-overview", "process-overview", "workflow"]) {
+      pages.forEach((p, i) => {
+        if (labels[i]?.type === type) {
+          findings.push({
+            rule: "A",
+            severity: "info",
+            page: p.title || p.url,
+            url: p.url,
+            message: "Product-level page found in a capability section (Rule A3 does not use it).",
+          });
+        }
+      });
+    }
+  } else {
+    for (const type of ["product-overview", "process-overview", "capability-overview", "workflow"]) {
       pages.forEach((p, i) => {
         if (labels[i]?.type === type) {
           findings.push({ rule: "A", severity: "info", page: p.title || p.url, url: p.url, message: "Product-level page found in a feature section (Rule A2 does not use it)." });

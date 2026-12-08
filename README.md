@@ -8,8 +8,8 @@ architecture tree** for the whole section. Each node is a page title.
 
 1. `crawler/crawler.ts` crawls the section with Playwright.
 2. `ia/rules.ts` loads the rules from [`Rules.md`](./Rules.md) (falls back to
-   built-in defaults if the file is empty). A product link uses Rule A1; a
-   feature link uses Rule A2. Rules B and C always apply.
+   built-in defaults if the file is empty). A product link uses Rule A1, a
+   capability link uses Rule A3, and a feature link uses Rule A2. Rules B and C always apply.
 3. `ia/ia.ts` asks the LLM to rearrange the existing pages into a tree that
    follows the rules. Every crawled page appears exactly once. Topics the
    rules require but the section does not have are added as highlighted

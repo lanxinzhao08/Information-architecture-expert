@@ -21,7 +21,7 @@ function bad(message: string, status = 400) {
 }
 
 function parseScope(value: unknown): IaScope | null {
-  return value === "product" || value === "feature" ? value : null;
+  return value === "product" || value === "capability" || value === "feature" ? value : null;
 }
 
 function parsePages(value: unknown): PageData[] | null {
@@ -50,6 +50,7 @@ function parseLabels(value: unknown, count: number): PageLabel[] | null {
     const l = (raw ?? {}) as Record<string, unknown>;
     return {
       type: types.has(String(l.type)) ? (l.type as PageLabel["type"]) : "other",
+      capability: typeof l.capability === "string" ? l.capability : undefined,
       feature: typeof l.feature === "string" ? l.feature : undefined,
       task: typeof l.task === "string" ? l.task : undefined,
     };
@@ -78,7 +79,7 @@ export async function POST(
     }
 
     const scope = parseScope(body.scope);
-    if (!scope) return bad('scope must be "product" or "feature"');
+    if (!scope) return bad('scope must be "product", "capability", or "feature"');
     const pages = parsePages(body.pages);
     if (!pages) return bad("pages must be a non-empty array from the crawl stage");
 

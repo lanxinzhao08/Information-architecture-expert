@@ -2,14 +2,14 @@
 
 This file is read by the reviser (an AI agent) on every request. It defines the required information architecture (IA) for a product or feature: the topic structure, the content of overview pages, and the order of topics.
 
-Keep the headings `### Rule A1` and `### Rule A2` exactly as written. The app uses them to tell the two scope rules apart. Blocks wrapped in `<!-- product-only -->` and `<!-- /product-only -->` are read only for product scope. If this file is empty, a built-in default is used.
+Keep the headings `### Rule A1`, `### Rule A2`, and `### Rule A3` exactly as written. The app uses them to tell the scope rules apart. Blocks wrapped in `<!-- product-only -->` and `<!-- /product-only -->` are read only for product scope. Blocks wrapped in `<!-- not-feature -->` and `<!-- /not-feature -->` are skipped for feature scope. If this file is empty, a built-in default is used.
 
 ## How to apply these rules
 
-1. **Choose the scope from the URL.**
-   - Product URL: apply Rule A1, Rule B, and Rule C. Include `product-only` blocks.
-   - Feature URL: apply Rule A2, Rule B, and Rule C. Skip every `product-only` block.
-   - State the scope you chose before producing the structure.
+1. **Use the scope the user chose.** Do not infer it from the URL or the page content.
+   - Product: apply Rule A1, Rule B, and Rule C. Include `product-only` blocks.
+   - Capability: apply Rule A3, Rule B, and Rule C. Skip every `product-only` block.
+   - Feature: apply Rule A2, Rule B, and Rule C. Skip every `product-only` block.
 2. **Apply the rules in this order:** Rule A (structure), then Rule B (overview page content), then Rule C (topic ordering).
 3. **If rules appear to conflict,** follow Rule A for section structure, Rule B for overview content, and Rule C for ordering.
 4. **Finish with the checklist** at the end of this file.
@@ -18,7 +18,8 @@ Keep the headings `### Rule A1` and `### Rule A2` exactly as written. The app us
 
 - **Product area:** A major grouping of related products or features, such as Billing.
 - **Product:** A complete platform or offering that serves one or more user roles.
-- **Feature:** A capability within a product area, such as Orders and subscriptions management.
+- **Capability:** A group of related features inside a product. It has an overview page that lists those features.
+- **Feature:** One component inside a capability, such as Orders and subscriptions management.
 - **Task:** A step-by-step user goal within a feature, such as "Create a product."
 - **Task reference topic:** Supporting information a user needs to complete one specific task. It is subordinate to that task.
 - **Feature reference:** Reference material for a whole feature: concepts, configuration fields, API details, and examples.
@@ -36,15 +37,18 @@ Apply this rule when the scope is a product. Arrange the topics in this order:
 
 1. **Product overview** (see Rule B).
 2. **Business process overview**, including diagrams.
-3. **Features**. Repeat this group for each feature:
-   - Feature overview.
-   - Tasks, in user-workflow order. Place each task's reference topics directly under it, if any exist.
-   - Feature reference, containing:
-     - Concepts and terminology
-     - Configuration field reference
-     - API reference (if applicable)
-     - Use cases and examples
-4. **Business workflows** (if any exist). Repeat this group for each workflow. List the tasks it uses, and name each task with its feature, for example "Feature A: Task a."
+3. **Capabilities**. Repeat this group for each capability:
+   - Capability overview. This page lists the features in the capability.
+   - Features. Repeat this group for each feature:
+     - Feature overview.
+     - Feature process overview, if one applies.
+     - Tasks, in user-workflow order. Place each task's reference directly under it, if one exists.
+     - Feature reference, containing:
+       - Concepts and terminology
+       - Configuration field reference
+       - API reference (if applicable)
+       - Use cases and examples
+4. **Business workflows** (if any exist). Repeat this group for each workflow. Under each flow, list the tasks it uses and name each task with its feature, for example "Feature A - task a."
 5. **Shared product reference**, containing:
    - Product-wide concepts
    - Shared terminology
@@ -55,13 +59,16 @@ Use this skeleton, replacing the `{placeholders}`:
 
 ```
 Product overview
-Business process overview (with diagrams)
-Features
+Business process overview (including diagrams)
+{Capability}
+  {Capability} overview
   {Feature A}
     {Feature A} overview
+    {Feature A} process overview (if applicable)
     {Task a}
-      {Task a} reference topics (if any)
+      {Task a} reference (if any)
     {Task b}
+      {Task b} reference (if any)
     {Feature A} reference
       Concepts and terminology
       Configuration field reference
@@ -70,10 +77,12 @@ Features
   {Feature B}
     ...
 Business workflows (if any)
-  {Workflow 1}
-    {Feature A}: {Task a}
-    {Feature A}: {Task b}
-    {Feature B}: {Task c}
+  {Flow 1}
+    {Feature A} - {Task a}
+    {Feature A} - {Task b}
+  {Flow 2}
+    {Feature B} - {Task c}
+    {Feature B} - {Task d}
 Shared product reference
   Product-wide concepts
   Shared terminology
@@ -81,18 +90,41 @@ Shared product reference
   Developer resources
 ```
 
+### Rule A3: Capability-level information architecture
+
+Apply this rule when the scope is a single capability. Use only the capability group from Rule A1. The root page is this capability. Do not add a product overview, a business process overview, another capability, workflow groups, or shared product reference.
+
+```
+{Capability}
+  {Capability} overview
+  {Feature A}
+    {Feature A} overview
+    {Feature A} process overview (if applicable)
+    {Task a}
+      {Task a} reference (if any)
+    {Task b}
+      {Task b} reference (if any)
+    {Feature A} reference
+      Concepts and terminology
+      Configuration field reference
+      API reference (if applicable)
+      Use cases and examples
+  {Feature B}
+    ...
+```
+
 ### Rule A2: Feature-level information architecture
 
-Apply this rule when the scope is a single feature. Use only the feature group from Rule A1. Do not add product-level sections, workflows, or shared product reference.
+Apply this rule when the scope is a single feature. Use only the feature group from Rule A1. Do not add a product overview, a business process overview, a capability overview, another feature, workflow groups, or shared product reference.
 
 ```
 {Feature A}
   {Feature A} overview
-  {Feature A} process overview (if any)
+  {Feature A} process overview (if applicable)
   {Task a}
-    {Task a} reference topics (if any)
+    {Task a} reference (if any)
   {Task b}
-    {Task b} reference topics (if any)
+    {Task b} reference (if any)
   {Feature A} reference
     Concepts and terminology
     Configuration field reference
@@ -163,9 +195,12 @@ Place key concepts and special circumstances after the primary information.
 
 ## Checklist before finishing
 
-- [ ] Scope was chosen from the URL and stated.
+- [ ] Scope is the user's Product, Capability, or Feature choice, not a guess from the URL.
 - [ ] `product-only` blocks were used only for product scope.
-- [ ] Each feature has an overview, tasks, and a feature reference.
+<!-- not-feature -->
+- [ ] Each capability has an overview that lists its features.
+<!-- /not-feature -->
+- [ ] Each feature has an overview, tasks, a feature reference, and a process overview when one applies.
 - [ ] Each overview has at least three sentences and follows the title pattern in B1.
 - [ ] Each overview uses the opening, then Benefits, Prerequisites and required permissions, and Additional information or considerations, in that order.
 - [ ] Reference topics appear under the tasks they relate to.

@@ -11,14 +11,14 @@ interface IaNode {
   children: IaNode[];
 }
 
-type IaScope = "product" | "feature";
+type IaScope = "product" | "capability" | "feature";
 
 interface Result {
   pageCount: number;
   crawl?: { discovered: number; truncated: boolean; failed: string[]; fromSitemap: number };
   scope: IaScope;
   rulesSource: "Rules.md" | "default";
-  appliedRule: "A1" | "A2" | "all";
+  appliedRule: "A1" | "A2" | "A3" | "all";
   rules: string;
   ia: {
     current: IaNode;
@@ -145,7 +145,7 @@ export default function Home() {
           Enter a documentation section URL. The pages in that section are
           crawled and reorganized into a recommended information architecture
           following the rules in <code>Rules.md</code>. Choose whether the link
-          is a product (Rule A1) or a feature (Rule A2). Topics the section needs
+          is a product (Rule A1), a capability (Rule A3), or a feature (Rule A2). Topics the section needs
           for a complete journey, and does not have yet, are added and highlighted.
         </p>
 
@@ -164,6 +164,7 @@ export default function Home() {
               {(
                 [
                   ["product", "Product", "Rule A1"],
+                  ["capability", "Capability", "Rule A3"],
                   ["feature", "Feature", "Rule A2"],
                 ] as const
               ).map(([value, label, rule]) => (

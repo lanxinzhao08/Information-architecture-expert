@@ -1,3 +1,5 @@
 {
-  "/api/ia/[stage]/route": "app/api/ia/[stage]/route.js"
+  "/_not-found/page": "app/_not-found/page.js",
+  "/api/crawl/route": "app/api/crawl/route.js",
+  "/page": "app/page.js"
 }

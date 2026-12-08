@@ -10,14 +10,16 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const url = body.url;
     const scope: IaScope | null =
-      body.scope === "product" || body.scope === "feature" ? body.scope : null;
+      body.scope === "product" || body.scope === "capability" || body.scope === "feature"
+        ? body.scope
+        : null;
 
     if (!url || typeof url !== "string") {
       return NextResponse.json({ error: "URL is required" }, { status: 400 });
     }
     if (!scope) {
       return NextResponse.json(
-        { error: "Choose whether this link is for a product or a feature" },
+        { error: "Choose whether this link is for a product, a capability, or a feature" },
         { status: 400 }
       );
     }

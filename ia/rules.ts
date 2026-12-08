@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import path from "node:path";
 
-const MAX_RULES_CHARS = 8000;
+const MAX_RULES_CHARS = 12000;
 
 /** Used only when Rules.md is missing or empty. */
 export const DEFAULT_RULES = `Rule A: Keep the tree at most 3 levels deep below the root, and give each page at most 8 children.
@@ -14,20 +14,42 @@ export type { IaScope };
 export interface LoadedRules {
   text: string;
   source: "Rules.md" | "default";
-  /** Which Rule A section was kept. "all" means the file has no A1/A2 headings. */
-  applied: "A1" | "A2" | "all";
+  /** Which Rule A section was kept. "all" means the file has no A1/A2/A3 headings. */
+  applied: "A1" | "A2" | "A3" | "all";
 }
 
+type RuleId = "A1" | "A2" | "A3";
+
 /**
- * Keep Rule A1 or Rule A2, plus every other rule. Headings must stay
- * `### Rule A1` and `### Rule A2` for this split to find them.
+ * Keep Rule A1, A2, or A3, plus every other rule. Headings must stay
+ * `### Rule A1`, `### Rule A2`, and `### Rule A3` for this split to find them.
  */
-function isRuleHeading(line: string, rule: "A1" | "A2"): boolean {
+function isRuleHeading(line: string, rule: RuleId): boolean {
   return new RegExp(`^###\\s+Rule ${rule}\\b`, "i").test(line);
 }
 
-export function rulesForScope(raw: string, scope: IaScope): { text: string; applied: "A1" | "A2" } | null {
-  const wanted = scope === "product" ? "A1" : "A2";
+function scopeNote(scope: IaScope): string {
+  if (scope === "product") {
+    return "This URL is a product link. Apply Rule A1. Do not apply Rule A2 or Rule A3.";
+  }
+  if (scope === "capability") {
+    return (
+      "This URL is one capability, not a product. Apply Rule A3 to this capability only. " +
+      "Do not apply Rule A1 or Rule A2. Do not add a product overview, a business process overview, " +
+      "another capability, workflow-based groups, or shared product reference. " +
+      "The root page is this capability. Organize its descendants as that capability's overview and its features."
+    );
+  }
+  return (
+    "This URL is one feature, not a product or a capability. Apply Rule A2 to this feature only. " +
+    "Do not apply Rule A1 or Rule A3. Do not add a product overview, a business process overview, " +
+    "a capability overview, workflow-based groups, shared product reference, or a second feature. " +
+    "The root page is this feature. Organize its descendants as that feature's overview, tasks, and reference."
+  );
+}
+
+export function rulesForScope(raw: string, scope: IaScope): { text: string; applied: RuleId } | null {
+  const wanted: RuleId = scope === "product" ? "A1" : scope === "capability" ? "A3" : "A2";
   if (!new RegExp(`^###\\s+Rule ${wanted}\\b`, "im").test(raw)) return null;
 
   const lines = raw.split(/\r?\n/);
@@ -35,18 +57,27 @@ export function rulesForScope(raw: string, scope: IaScope): { text: string; appl
   let inRuleA = false;
   let skippingRule = false;
   let skippingProductOnly = false;
+  let skippingFeature = false;
 
   for (const line of lines) {
     const marker = line.trim();
     if (marker === "<!-- product-only -->") {
-      if (scope === "feature") skippingProductOnly = true;
+      if (scope !== "product") skippingProductOnly = true;
       continue;
     }
     if (marker === "<!-- /product-only -->") {
       skippingProductOnly = false;
       continue;
     }
-    if (skippingProductOnly) continue;
+    if (marker === "<!-- not-feature -->") {
+      if (scope === "feature") skippingFeature = true;
+      continue;
+    }
+    if (marker === "<!-- /not-feature -->") {
+      skippingFeature = false;
+      continue;
+    }
+    if (skippingProductOnly || skippingFeature) continue;
 
     if (/^##\s+/.test(line)) {
       inRuleA = /^##\s+Rule A\b/i.test(line);
@@ -62,14 +93,7 @@ export function rulesForScope(raw: string, scope: IaScope): { text: string; appl
     if (!skippingRule) kept.push(line);
   }
 
-  const note =
-    scope === "product"
-      ? "This URL is a product link. Apply Rule A1. Do not apply Rule A2."
-      : "This URL is one feature, not a product. Apply Rule A2 to this feature only. " +
-        "Do not apply Rule A1. Do not add a product overview, a business process overview, " +
-        "workflow-based groups, shared product reference, or a second feature. " +
-        "The root page is this feature. Organize its descendants as that feature's overview, tasks, and reference.";
-  const text = `${note}\n\n${kept.join("\n").replace(/\n{3,}/g, "\n\n").trim()}`;
+  const text = `${scopeNote(scope)}\n\n${kept.join("\n").replace(/\n{3,}/g, "\n\n").trim()}`;
   return { text, applied: wanted };
 }
 

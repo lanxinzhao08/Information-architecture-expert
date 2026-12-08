@@ -256,8 +256,8 @@ function normalizeTopic(title: string): string {
     .trim();
 }
 
-/** Rule examples such as "Feature A" and "Task b" are a pattern, not page titles. */
-const PLACEHOLDER_TOPIC = /^(feature|task|business workflow)\s+([a-d]|\d+)$/;
+/** Rule examples such as "Capability A", "Feature A", and "Task b" are a pattern, not page titles. */
+const PLACEHOLDER_TOPIC = /^(capability|feature|task|flow|business workflow)\s+([a-d]|\d+)$/;
 
 function acceptGaps(raw: unknown, pages: PageData[]): Gap[] {
   const gaps =
@@ -431,11 +431,13 @@ async function findMissingTopics(
         `The tree lists only pages that exist today. Compare it with the rules. ` +
         `Add a topic only when those rules require it and no existing page covers it. ` +
         `Do not add product-level pages, including a product overview, a business process ` +
-        `overview, workflow-based groups, or shared product reference, unless the rules ` +
-        `above require them for this URL.\n\n` +
+        `overview, a capability overview, workflow-based groups, or shared product reference, unless the rules ` +
+        `above require them for this URL. When the rules require a capability overview or a ` +
+        `feature process overview and no existing page covers it, add that page and name it ` +
+        `for this section.\n\n` +
         `Do not add:\n` +
-        `- Pattern titles from the rules, such as "Feature A", "Task b", or ` +
-        `"Business workflow 1". Name the topic for this section.\n` +
+        `- Pattern titles from the rules, such as "Capability A", "Feature A", "Task b", ` +
+        `"Flow 1", or "Business workflow 1". Name the topic for this section.\n` +
         `- A topic an existing page already covers, even under a different title.\n` +
         `- In-page sections that belong inside an overview (Benefits, Prerequisites, ` +
         `How it works, Capabilities, Key components). If the overview page itself ` +
@@ -494,7 +496,7 @@ function batchPrompt(
       const hint = (page.description || page.headings.slice(0, 3).join(" | ")).slice(0, 120);
       const label = labels[id];
       const kind = label && label.type !== "other"
-        ? `${label.type}${label.feature ? ` / ${label.feature}` : ""}${label.task ? ` / task: ${label.task}` : ""}`
+        ? `${label.type}${label.capability ? ` / ${label.capability}` : ""}${label.feature ? ` / ${label.feature}` : ""}${label.task ? ` / task: ${label.task}` : ""}`
         : "";
       return `${id} | ${parents[id]} | ${(page.title || path).slice(0, 80)} | ${kind} | ${path} | ${hint}`;
     })
@@ -510,7 +512,7 @@ function batchPrompt(
     `Add "reason" only when the parent changes. ` +
     `Return {"placements":[{"id":N,"parent":P,"reason":"..."}]}.\n\n` +
     `<directory>\nid | current_parent | title\n${directory(pages, parents)}\n</directory>\n\n` +
-    `<batch>\nid | current_parent | title | type / feature | path | hint\n${listing}\n</batch>`
+    `<batch>\nid | current_parent | title | type / capability / feature | path | hint\n${listing}\n</batch>`
   );
 }
 
